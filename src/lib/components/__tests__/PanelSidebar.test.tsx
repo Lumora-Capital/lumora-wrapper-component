@@ -80,7 +80,21 @@ describe('PanelSidebar account menu', () => {
 			const role = within(menu).getByText('SUPER ADMIN');
 			expect(email).toHaveAttribute('data-testid', 'account-menu-email');
 			expect(name.nextElementSibling).toBe(email);
-			expect(email.nextElementSibling).toBe(role);
+			// The role shares its row with the optional status pill
+			expect(email.nextElementSibling).toContainElement(role);
+		});
+
+		it('shows the host status as a pill beside the role, and nothing without one', () => {
+			const { unmount } = renderPanel({
+				userStatus: 'Out of office · 25 Nov – 28 Nov'
+			});
+			const menu = openMenu();
+			const status = within(menu).getByTestId('account-menu-status');
+			expect(status).toHaveTextContent('Out of office · 25 Nov – 28 Nov');
+			expect(within(menu).getByTestId('account-menu-role').nextElementSibling).toBe(status);
+			unmount();
+			renderPanel();
+			expect(within(openMenu()).queryByTestId('account-menu-status')).toBeNull();
 		});
 
 		it('shows only name and role on the footer button (email lives in the menu)', () => {

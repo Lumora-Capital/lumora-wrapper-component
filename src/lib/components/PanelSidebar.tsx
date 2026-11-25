@@ -79,6 +79,8 @@ export interface PanelSidebarProps {
 	onAiUsageClick?: () => void;
 	/** A short figure after "My AI usage" (e.g. "$12.34 this month"). */
 	aiUsageCaption?: string;
+	/** A short status pill beside the role in the account menu. */
+	userStatus?: string;
 	/** Host rows in the account menu (Settings, help…), below Theme. */
 	menuItems?: UserMenuItem[];
 	onLogout?: () => void;
@@ -135,6 +137,7 @@ const PanelSidebar: React.FC<PanelSidebarProps> = ({
 	onProfileClick,
 	onAiUsageClick,
 	aiUsageCaption,
+	userStatus,
 	menuItems,
 	onLogout,
 	theme: themeMode = 'light',
@@ -316,6 +319,7 @@ const PanelSidebar: React.FC<PanelSidebarProps> = ({
 					onProfileClick={onProfileClick}
 					onAiUsageClick={onAiUsageClick}
 					aiUsageCaption={aiUsageCaption}
+					userStatus={userStatus}
 					onLinkClick={onLinkClick}
 					menuItems={menuItems}
 					onLogout={onLogout}

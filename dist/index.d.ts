@@ -469,6 +469,11 @@ export declare interface LumoraWrapperProps {
      */
     aiUsageCaption?: string;
     /**
+     * `panel` account menu: a short status beside the role, in the host's
+     * words (e.g. "Out of office · 25 Nov – 28 Nov"), drawn as an amber pill.
+     */
+    userStatus?: string;
+    /**
      * @deprecated The `panel` account menu no longer has a Settings card;
      * ignored. Link to a settings page from `userMenuItems` instead.
      */

@@ -198,6 +198,11 @@ export interface AccountMenuProps {
 	 * e.g. "$12.34 this month". Nothing is drawn without it.
 	 */
 	aiUsageCaption?: string;
+	/**
+	 * A short status beside the role, in the host's words (e.g. "Out of
+	 * office · 25 Nov – 28 Nov"), drawn as an amber pill.
+	 */
+	userStatus?: string;
 	/** Navigates menu items that carry a `path` and no `onClick`. */
 	onLinkClick?: (path: string) => void;
 	/** Host rows between Theme and Log out, in the given order. */
@@ -239,6 +244,7 @@ const AccountMenu: React.FC<AccountMenuProps> = ({
 	onProfileClick,
 	onAiUsageClick,
 	aiUsageCaption,
+	userStatus,
 	onLinkClick,
 	menuItems = [],
 	onLogout,
@@ -368,14 +374,27 @@ const AccountMenu: React.FC<AccountMenuProps> = ({
 						{userEmail}
 					</p>
 				) : null}
-				{roleLabel ? (
-					<span
-						data-role
-						data-testid='account-menu-role'
-						className='lw:block lw:truncate lw:text-xs lw:leading-[1.66] lw:tracking-[0.02em] lw:text-muted-foreground'
-					>
-						{roleLabel}
-					</span>
+				{roleLabel || userStatus ? (
+					<div className='lw:flex lw:min-w-0 lw:flex-row lw:flex-wrap lw:items-center lw:gap-x-1.5 lw:gap-y-0.5'>
+						{roleLabel ? (
+							<span
+								data-role
+								data-testid='account-menu-role'
+								className='lw:block lw:min-w-0 lw:truncate lw:text-xs lw:leading-[1.66] lw:tracking-[0.02em] lw:text-muted-foreground'
+							>
+								{roleLabel}
+							</span>
+						) : null}
+						{userStatus ? (
+							// Nexa's out-of-office notice colours (contrast-checked there), with its values as fallbacks
+							<span
+								data-testid='account-menu-status'
+								className='lw:block lw:max-w-full lw:truncate lw:rounded-sm lw:px-1.5 lw:text-xs lw:leading-[18px] lw:font-semibold lw:bg-[var(--ooo-notice-bg,#fef3c7)] lw:text-[var(--ooo-notice-fg,#92400e)] lw:dark:bg-[var(--ooo-notice-bg,#3d2f12)] lw:dark:text-[var(--ooo-notice-fg,#fbbf24)]'
+							>
+								{userStatus}
+							</span>
+						) : null}
+					</div>
 				) : null}
 				{headerLinks}
 				{onProfileClick && !onAiUsageClick ? (
