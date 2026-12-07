@@ -355,34 +355,36 @@ const SidebarFlyout: React.FC<SidebarFlyoutProps> = ({
 					rise = Math.max(rise, -top - HEADING_GAP_PX);
 				}
 			};
+			// Measured at the full swell, not the live one: the heading takes its
+			// place once and stays there, rather than bouncing as the pointer
+			// crosses the tiles (a narrow group, like two pages under a long name)
+			const growth = ((TILE_MAX_SCALE - 1) * TILE_PX) / 2;
 			row.querySelectorAll<HTMLElement>(TILE_SELECTOR).forEach(tile => {
-				const scale = parseFloat(tile.style.scale) || 1;
-				// How far it grows past each edge, about its centre
-				const growth = ((scale - 1) * TILE_PX) / 2;
-				const page = tile.closest<HTMLElement>('[role="menuitem"]');
-				const slide = parseFloat(page?.style.translate ?? '') || 0;
 				reach(
-					tile.offsetLeft + slide - growth,
-					scale * TILE_PX,
+					tile.offsetLeft - growth,
+					TILE_MAX_SCALE * TILE_PX,
 					tile.offsetTop - growth
 				);
+				const page = tile.closest<HTMLElement>('[role="menuitem"]');
 				const name =
 					page?.querySelector<HTMLElement>('[data-flyout-name]');
 				const slot = name?.parentElement;
 				if (name && slot && tile.dataset.flyoutNameSide === 'above') {
 					reach(
-						slot.offsetLeft + slide,
+						slot.offsetLeft,
 						name.offsetWidth,
 						slot.offsetTop + name.offsetTop - growth
 					);
 				}
 			});
-			const next = rise > 0 ? `0 ${(-rise).toFixed(1)}px` : '';
+			// Keeps the class's -50% centring: an inline `translate` replaces it
+			const next = rise > 0 ? `-50% ${(-rise).toFixed(1)}px` : '';
 			// It is inside the row it watches: write only a change
 			if (heading.style.translate !== next) {
 				heading.style.translate = next;
 			}
 		};
+		follow();
 		const observer = new MutationObserver(follow);
 		observer.observe(row, {
 			subtree: true,
@@ -583,9 +585,9 @@ const SidebarFlyout: React.FC<SidebarFlyoutProps> = ({
 											data-testid='sidebar-flyout-heading'
 											// Above the tiles and centred over them, so
 											// they stay centred on the rail icon; the
-											// row's name already labels it. It rises only
-											// when a swelling tile would reach it (see the
-											// callback on `headingRef`)
+											// row's name already labels it. It sits
+											// higher, for good, where a swelling tile
+											// could reach it (see `headingRef`)
 											className={cn(
 												'lw:pointer-events-none lw:absolute lw:bottom-full lw:left-1/2 lw:-translate-x-1/2 lw:text-[1.125rem] lw:leading-normal lw:font-bold lw:tracking-[0.08em] lw:whitespace-nowrap lw:uppercase',
 												REDUCED_MOTION_NONE
