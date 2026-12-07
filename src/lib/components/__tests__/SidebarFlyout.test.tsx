@@ -275,6 +275,41 @@ describe('flyout submenus', () => {
 		]);
 	});
 
+	it('keeps a heading wider than its row centred but off the rail, and still', async () => {
+		// jsdom lays nothing out: a 100px row whose heading is 300px wide
+		const isHeading = (el: HTMLElement) =>
+			el.dataset.testid === 'sidebar-flyout-heading';
+		const width = jest
+			.spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+			.mockImplementation(function (this: HTMLElement) {
+				return isHeading(this) ? 300 : 0;
+			});
+		const left = jest
+			.spyOn(HTMLElement.prototype, 'offsetLeft', 'get')
+			.mockImplementation(function (this: HTMLElement) {
+				return isHeading(this) ? 50 : 0;
+			});
+		try {
+			renderRail();
+			hoverOpen('CRM');
+			const heading = screen.getByTestId('sidebar-flyout-heading');
+			// Centred it would start 100px before the row: moved right by that,
+			// keeping the class's -50%, and raised clear of a full swell
+			const placed = heading.style.translate;
+			expect(placed).toMatch(/^calc\(-50% \+ 100\.0px\) -\d+\.\dpx$/);
+			// A tile swelling under the pointer does not move it
+			screen
+				.getAllByRole('menuitem')[0]
+				.querySelector<HTMLElement>('[data-flyout-tile]')!.style.scale =
+				'2';
+			await Promise.resolve();
+			expect(heading.style.translate).toBe(placed);
+		} finally {
+			width.mockRestore();
+			left.mockRestore();
+		}
+	});
+
 	it('keeps a larger group on one level row', () => {
 		renderRail({
 			mainLinks: [

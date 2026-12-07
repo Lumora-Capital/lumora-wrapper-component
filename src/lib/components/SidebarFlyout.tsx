@@ -344,9 +344,12 @@ const SidebarFlyout: React.FC<SidebarFlyoutProps> = ({
 			return;
 		}
 		const follow = () => {
-			// Centred on the row: its left edge is half its width before the
-			// point it is placed at
-			const headingLeft = heading.offsetLeft - heading.offsetWidth / 2;
+			// Centred on the row (its left edge half its width before the point
+			// it is placed at), unless that would take it past the row's start
+			// and over the rail: then it starts with the first tile instead
+			const centred = heading.offsetLeft - heading.offsetWidth / 2;
+			const shift = Math.max(0, -centred);
+			const headingLeft = centred + shift;
 			const headingRight = headingLeft + heading.offsetWidth;
 			let rise = 0;
 			// Reaches the heading if it sits under its span and above its gap
@@ -378,7 +381,10 @@ const SidebarFlyout: React.FC<SidebarFlyoutProps> = ({
 				}
 			});
 			// Keeps the class's -50% centring: an inline `translate` replaces it
-			const next = rise > 0 ? `-50% ${(-rise).toFixed(1)}px` : '';
+			const next =
+				rise > 0 || shift > 0
+					? `calc(-50% + ${shift.toFixed(1)}px) ${(-rise).toFixed(1)}px`
+					: '';
 			// It is inside the row it watches: write only a change
 			if (heading.style.translate !== next) {
 				heading.style.translate = next;
