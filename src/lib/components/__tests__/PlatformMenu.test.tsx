@@ -57,6 +57,20 @@ describe('platform switcher', () => {
 		mockUseMediaQuery.mockReturnValue(false);
 	});
 
+	it('lists a disabled platform without letting it be chosen', () => {
+		const onPlatformSelect = jest.fn();
+		renderWrapper({
+			onPlatformSelect,
+			platforms: [platforms[0], { ...platforms[1], disabled: true }]
+		});
+		fireEvent.click(brand());
+		const item = screen.getByTestId('platform-item-xpdite');
+		expect(item).toHaveAttribute('aria-disabled', 'true');
+		fireEvent.click(item);
+		expect(onPlatformSelect).not.toHaveBeenCalled();
+		expect(screen.getByTestId('platform-menu')).toBeInTheDocument();
+	});
+
 	it('makes the logo a dropdown toggle marked by a notch', () => {
 		renderWrapper();
 		expect(brand()).toHaveAttribute('aria-haspopup', 'menu');

@@ -14,7 +14,8 @@ import {
 	resolveSidebarSurface,
 	type SidebarSubmenu,
 	type SidebarVariant,
-	usesFlyoutSubmenu
+	usesFlyoutSubmenu,
+	usesPinnedSidebar
 } from './shellLayout';
 import { Skeleton } from './ui/skeleton';
 import { useIsMobile } from './useMediaQuery';
@@ -38,6 +39,8 @@ export interface LumoraShellSkeletonProps {
 	sidebarSubmenu?: SidebarSubmenu;
 	/** As LumoraWrapper's: an auto-hidden rail draws no placeholder. */
 	sidebarAutoHide?: boolean;
+	/** As LumoraWrapper's: the outline is drawn at the open sidebar's width. */
+	sidebarAlwaysExpanded?: boolean;
 	showSidebar?: boolean;
 	contentPadding?: ContentPadding;
 	sidebarBackgroundColor?: ShellColor;
@@ -104,6 +107,7 @@ const ShellOutline: React.FC<ShellOutlineProps> = ({
 	sidebarVariant = 'rail',
 	sidebarSubmenu = 'expand',
 	sidebarAutoHide = false,
+	sidebarAlwaysExpanded = false,
 	showSidebar = true,
 	contentPadding = DEFAULT_CONTENT_PADDING,
 	sidebarBackgroundColor,
@@ -117,8 +121,14 @@ const ShellOutline: React.FC<ShellOutlineProps> = ({
 		isMobile,
 		sidebarVariant,
 		sidebarSubmenu,
-		sidebarAutoHide
+		sidebarAutoHide,
+		sidebarAlwaysExpanded
 	});
+	const pinned = usesPinnedSidebar(
+		sidebarAlwaysExpanded,
+		sidebarSubmenu,
+		sidebarVariant
+	);
 	const floatingRail = usesFlyoutSubmenu(sidebarSubmenu, sidebarVariant)
 		? {
 				gutterPx: FLOATING_RAIL_GUTTER_PX,
@@ -159,6 +169,19 @@ const ShellOutline: React.FC<ShellOutlineProps> = ({
 					</div>
 				))}
 			</div>
+		</div>
+	) : pinned ? (
+		// The open sidebar: the brand, then an icon and a name per row
+		<div className='lw:flex lw:flex-col lw:gap-6 lw:px-6 lw:pt-4'>
+			<div className='lw:flex lw:justify-center'>
+				<TextLine width={160} height={32} />
+			</div>
+			{Array.from({ length: RAIL_ITEMS }, (_, i) => (
+				<div key={i} className='lw:flex lw:items-center lw:gap-3'>
+					<Block size={24} />
+					<TextLine width={120} />
+				</div>
+			))}
 		</div>
 	) : (
 		<div className='lw:flex lw:flex-col lw:items-center lw:gap-4 lw:pt-4'>

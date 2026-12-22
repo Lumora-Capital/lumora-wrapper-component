@@ -57,6 +57,22 @@ describe("LumoraWrapper sidebarVariant='panel'", () => {
 		expect(screen.getByTestId('test-content')).toBeInTheDocument();
 	});
 
+	it('keeps the sidebar open beside the page with sidebarAlwaysExpanded', () => {
+		const { container } = renderPanel({ sidebarAlwaysExpanded: true });
+		const panel = screen.getByTestId('sidebar-hover-panel');
+		expect(panel).toHaveAttribute('data-expanded', 'true');
+		expect(panel).toHaveStyle({ width: '288px', boxShadow: 'none' });
+		expect(container.querySelector('aside')).toHaveStyle({
+			width: '288px'
+		});
+		expect(screen.getByRole('main')).toHaveStyle({
+			width: 'calc(100% - 288px)'
+		});
+
+		fireEvent.mouseOver(document.body);
+		expect(panel).toHaveAttribute('data-expanded', 'true');
+	});
+
 	it('passes userEmail through to the account menu header only', () => {
 		renderPanel({ userEmail: 'riley.carter@example.com' });
 		expect(screen.getByTestId('panel-user-button')).not.toHaveTextContent(

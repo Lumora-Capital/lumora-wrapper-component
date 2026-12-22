@@ -264,6 +264,8 @@ export declare type LumoraPlatform = {
      * passes no `onPlatformSelect`.
      */
     url?: string;
+    /** Listed but cannot be chosen, e.g. a platform that is still to come. */
+    disabled?: boolean;
 };
 
 /**
@@ -288,6 +290,8 @@ export declare interface LumoraShellSkeletonProps {
     sidebarSubmenu?: SidebarSubmenu;
     /** As LumoraWrapper's: an auto-hidden rail draws no placeholder. */
     sidebarAutoHide?: boolean;
+    /** As LumoraWrapper's: the outline is drawn at the open sidebar's width. */
+    sidebarAlwaysExpanded?: boolean;
     showSidebar?: boolean;
     contentPadding?: ContentPadding;
     sidebarBackgroundColor?: ShellColor;
@@ -356,6 +360,12 @@ export declare interface LumoraWrapperProps {
      * is inside it. Default `false`.
      */
     sidebarAutoHide?: boolean;
+    /**
+     * Keep the `collapsible` or `panel` sidebar open: it sits beside the page
+     * at its full width instead of shrinking to a rail that opens on hover.
+     * No effect with `sidebarSubmenu="flyout"` or on phones. Default `false`.
+     */
+    sidebarAlwaysExpanded?: boolean;
     /**
      * Phones (below `md`). `bottom-bar` (default): a bar pinned to the bottom
      * with Menu (the links drawer), Search, Nexa and the user menu, so the main
@@ -500,8 +510,9 @@ export declare interface LumoraWrapperProps {
     /**
      * Platforms the signed-in user may switch to. With more than one, the
      * logo becomes a dropdown toggle (marked by a corner notch) listing them;
-     * it replaces `onBrandClick`. Pass only the ones the user can open. A
-     * Liquid Glass card with `sidebarSubmenu="flyout"`.
+     * it replaces `onBrandClick`. Pass only the ones the user can open, or
+     * mark one that is not open yet as `disabled`. A Liquid Glass card with
+     * `sidebarSubmenu="flyout"`.
      */
     platforms?: LumoraPlatform[];
     /** `key` of the platform in use, ticked in the dropdown. */
@@ -576,7 +587,6 @@ export declare interface LumoraWrapperProps {
     /** Show the Dark mode switch in the user menu. */
     showThemeToggler?: boolean;
     onThemeToggle?: () => void;
-    apiBaseUrl: string;
     /** The chat UI, shown while `useChatSidebar().isOpen` is true. */
     GlobalChatSidebar?: default_2.ComponentType;
     /** Hook (called every render) reporting whether the chat is open. */
@@ -620,7 +630,20 @@ export declare interface LumoraWrapperProps {
      * "Ask <name>" for screen readers. Defaults to 'Nexa'.
      */
     assistantLabel?: string;
-    redirectToLogin: () => void;
+    /**
+     * The host has already checked the session (e.g. an httpOnly cookie read on
+     * the server) and renders the wrapper only for a signed-in user. The wrapper
+     * then never reads, refreshes or clears stored tokens, never redirects, and
+     * does not call `onVerify`. Default `false`.
+     */
+    sessionManagedByHost?: boolean;
+    /** API base URL for the axios client. Required unless `sessionManagedByHost`. */
+    apiBaseUrl?: string;
+    /**
+     * Called when there is no session; keep it stable. Required unless
+     * `sessionManagedByHost`.
+     */
+    redirectToLogin?: () => void;
     /**
      * @deprecated Use `searchComponent`. Still rendered in the search slot
      * (with `customNavbarProps`) when `searchComponent` is not set.

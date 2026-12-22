@@ -33,7 +33,9 @@ import {
 	FLOATING_RAIL_GUTTER_PX,
 	FLOATING_RAIL_RADIUS_PX,
 	FLOATING_RAIL_WIDTH_PX,
+	COLLAPSIBLE_EXPANDED_WIDTH_PX,
 	getDesktopSidebarWidthPx,
+	usesPinnedSidebar,
 	MOBILE_BAR_HEIGHT_PX,
 	RAIL_LABELED_WIDTH_PX,
 	resolveContentBackground,
@@ -69,8 +71,6 @@ import {
 /** Width of the drawer-mode links drawer (capped at 85% of the screen). */
 const MOBILE_DRAWER_WIDTH_PX = 300;
 
-/** Width of the collapsible / panel sidebar that opens over the page on hover. */
-const COLLAPSIBLE_EXPANDED_WIDTH_PX = 288;
 const HOVER_PANEL_TRANSITION =
 	'width 220ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 220ms ease';
 /** Reach of the glow at the edge that hints the hidden rail comes in there. */
@@ -229,6 +229,12 @@ export interface LumoraWrapperProps {
 	 */
 	sidebarAutoHide?: boolean;
 	/**
+	 * Keep the `collapsible` or `panel` sidebar open: it sits beside the page
+	 * at its full width instead of shrinking to a rail that opens on hover.
+	 * No effect with `sidebarSubmenu="flyout"` or on phones. Default `false`.
+	 */
+	sidebarAlwaysExpanded?: boolean;
+	/**
 	 * Phones (below `md`). `bottom-bar` (default): a bar pinned to the bottom
 	 * with Menu (the links drawer), Search, Nexa and the user menu, so the main
 	 * actions are one tap away; notifications sit at the top right. `drawer`: a hamburger in the
@@ -378,8 +384,9 @@ export interface LumoraWrapperProps {
 	/**
 	 * Platforms the signed-in user may switch to. With more than one, the
 	 * logo becomes a dropdown toggle (marked by a corner notch) listing them;
-	 * it replaces `onBrandClick`. Pass only the ones the user can open. A
-	 * Liquid Glass card with `sidebarSubmenu="flyout"`.
+	 * it replaces `onBrandClick`. Pass only the ones the user can open, or
+	 * mark one that is not open yet as `disabled`. A Liquid Glass card with
+	 * `sidebarSubmenu="flyout"`.
 	 */
 	platforms?: LumoraPlatform[];
 	/** `key` of the platform in use, ticked in the dropdown. */
@@ -458,8 +465,6 @@ export interface LumoraWrapperProps {
 	/** Show the Dark mode switch in the user menu. */
 	showThemeToggler?: boolean;
 	onThemeToggle?: () => void;
-	// API base URL for axios client
-	apiBaseUrl: string;
 	// Nexa chat panel
 	/** The chat UI, shown while `useChatSidebar().isOpen` is true. */
 	GlobalChatSidebar?: React.ComponentType;
@@ -503,8 +508,21 @@ export interface LumoraWrapperProps {
 	 * "Ask <name>" for screen readers. Defaults to 'Nexa'.
 	 */
 	assistantLabel?: string;
-	// Redirect to login function
-	redirectToLogin: () => void;
+	// Session
+	/**
+	 * The host has already checked the session (e.g. an httpOnly cookie read on
+	 * the server) and renders the wrapper only for a signed-in user. The wrapper
+	 * then never reads, refreshes or clears stored tokens, never redirects, and
+	 * does not call `onVerify`. Default `false`.
+	 */
+	sessionManagedByHost?: boolean;
+	/** API base URL for the axios client. Required unless `sessionManagedByHost`. */
+	apiBaseUrl?: string;
+	/**
+	 * Called when there is no session; keep it stable. Required unless
+	 * `sessionManagedByHost`.
+	 */
+	redirectToLogin?: () => void;
 	/**
 	 * @deprecated Use `searchComponent`. Still rendered in the search slot
 	 * (with `customNavbarProps`) when `searchComponent` is not set.
@@ -565,6 +583,7 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 	sidebarVariant = 'rail',
 	sidebarSubmenu = 'expand',
 	sidebarAutoHide = false,
+	sidebarAlwaysExpanded = false,
 	mobileNavigation = 'bottom-bar',
 	mobileBottomBarLinks,
 	logo,
@@ -638,6 +657,7 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 	assistantLabel = 'Nexa',
 	customNavbar: CustomNavbar,
 	customNavbarProps,
+	sessionManagedByHost = false,
 	redirectToLogin,
 	apiBaseUrl
 }) => {
@@ -764,7 +784,13 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 	const hoverSidebar = useHoverExpand();
 	// Flyout submenus: the rail stays a rail, and groups open beside it
 	const useFlyoutSubmenu = usesFlyoutSubmenu(sidebarSubmenu, sidebarVariant);
-	const sidebarCollapsed = useFlyoutSubmenu || !hoverSidebar.expanded;
+	const sidebarPinned = usesPinnedSidebar(
+		sidebarAlwaysExpanded,
+		sidebarSubmenu,
+		sidebarVariant
+	);
+	const sidebarCollapsed =
+		useFlyoutSubmenu || !(sidebarPinned || hoverSidebar.expanded);
 	const autoHideRail =
 		showSidebar &&
 		!isMobile &&
@@ -795,7 +821,8 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 		isMobile,
 		sidebarVariant,
 		sidebarSubmenu,
-		sidebarAutoHide
+		sidebarAutoHide,
+		sidebarAlwaysExpanded
 	});
 	const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 	const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -888,8 +915,9 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 	const hasLoadedUserDataRef = useRef(false);
 
 	const axiosClient = useMemo(
-		() => createAxiosClient(apiBaseUrl),
-		[apiBaseUrl]
+		() =>
+			sessionManagedByHost ? null : createAxiosClient(apiBaseUrl ?? ''),
+		[apiBaseUrl, sessionManagedByHost]
 	);
 
 	useEffect(() => {
@@ -939,6 +967,12 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 	// Before the first paint, so a wrapper mounted in the browser (a client navigation in from a
 	// login or callback page) never shows its skeleton for a frame between theirs and the app.
 	useIsomorphicLayoutEffect(() => {
+		if (sessionManagedByHost) {
+			setHasSession(true);
+			setIsCheckingSession(false);
+			return;
+		}
+
 		const checkSession = () => {
 			try {
 				const { isAuthenticated: authenticated } = isAuthenticated();
@@ -947,7 +981,7 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 					// No valid tokens found, clear all tokens and redirect to login
 					console.log('No session found, redirecting to login');
 					clearAuthTokens();
-					redirectToLogin();
+					redirectToLogin?.();
 					return;
 				}
 
@@ -975,19 +1009,19 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 				console.error('Error checking session:', error);
 				// On error, clear tokens and redirect to login for safety
 				clearAuthTokens();
-				redirectToLogin();
+				redirectToLogin?.();
 			} finally {
 				setIsCheckingSession(false);
 			}
 		};
 
 		checkSession();
-	}, [redirectToLogin]);
+	}, [redirectToLogin, sessionManagedByHost]);
 
 	// Proactive check on mount; refreshes during use are handled by the
 	// axios client's 401 interceptor.
 	useEffect(() => {
-		if (!enableRefreshToken) {
+		if (!enableRefreshToken || !axiosClient) {
 			return;
 		}
 
@@ -1002,6 +1036,7 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 				sidebarVariant={sidebarVariant}
 				sidebarSubmenu={sidebarSubmenu}
 				sidebarAutoHide={sidebarAutoHide}
+				sidebarAlwaysExpanded={sidebarAlwaysExpanded}
 				showSidebar={showSidebar}
 				contentPadding={contentPadding}
 				sidebarBackgroundColor={sidebarBackgroundColor}
@@ -1290,8 +1325,8 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 			// Above the page, including its sticky app bars
 			className='lw:sticky lw:top-0 lw:z-[1101] lw:h-screen lw:shrink-0 lw:self-start'
 			style={{
-				width: COLLAPSIBLE_COLLAPSED_WIDTH_PX,
-				minWidth: COLLAPSIBLE_COLLAPSED_WIDTH_PX
+				width: desktopSidebarWidthPx,
+				minWidth: desktopSidebarWidthPx
 			}}
 		>
 			<div
@@ -1309,9 +1344,10 @@ const LumoraWrapper: React.FC<LumoraWrapperProps> = ({
 						? COLLAPSIBLE_COLLAPSED_WIDTH_PX
 						: COLLAPSIBLE_EXPANDED_WIDTH_PX,
 					backgroundColor: resolvedSidebarSurface,
-					boxShadow: sidebarCollapsed
-						? 'none'
-						: `4px 0 24px rgba(0, 0, 0, ${isDark ? 0.5 : 0.12})`,
+					boxShadow:
+						sidebarCollapsed || sidebarPinned
+							? 'none'
+							: `4px 0 24px rgba(0, 0, 0, ${isDark ? 0.5 : 0.12})`,
 					transition: HOVER_PANEL_TRANSITION,
 					...sidebarStyles
 				}}
