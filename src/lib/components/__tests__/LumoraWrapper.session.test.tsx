@@ -86,6 +86,38 @@ describe('LumoraWrapper - session', () => {
 			expect(container).toBeEmptyDOMElement();
 		});
 
+		it('leaves the session to the host with sessionManagedByHost', () => {
+			(isAuthenticated as jest.Mock).mockReturnValue({
+				isAuthenticated: false,
+				error: null
+			});
+			localStorage.setItem('lumoraAccessToken', 'another-app');
+			try {
+				render(
+					<LumoraWrapper
+						sessionManagedByHost
+						enableRefreshToken
+						onLogout={jest.fn()}
+					>
+						<div data-testid='test-content' />
+					</LumoraWrapper>
+				);
+				expect(screen.getByTestId('test-content')).toBeInTheDocument();
+				expect(isAuthenticated).not.toHaveBeenCalled();
+				expect(createAxiosClient).not.toHaveBeenCalled();
+				expect(validateAndRefreshTokens).not.toHaveBeenCalled();
+				expect(localStorage.getItem('lumoraAccessToken')).toBe(
+					'another-app'
+				);
+			} finally {
+				localStorage.clear();
+				(isAuthenticated as jest.Mock).mockReturnValue({
+					isAuthenticated: true,
+					error: null
+				});
+			}
+		});
+
 		it('passes the stored user to onVerify once', () => {
 			const onVerify = jest.fn();
 			(getCurrentUser as jest.Mock).mockReturnValueOnce({

@@ -606,8 +606,9 @@ Every prop is also documented in the TypeScript definitions, so your editor show
 
 | Prop                  | Type                                                    | Default | Description                                                                                               |
 | --------------------- | ------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `apiBaseUrl`          | `string`                                                | —       | **Required.** Base URL for the token refresh call.                                                        |
-| `redirectToLogin`     | `() => void`                                            | —       | **Required.** Called when there is no session. Keep it stable; the session check re-runs when it changes. |
+| `apiBaseUrl`          | `string`                                                | —       | **Required** unless `sessionManagedByHost`. Base URL for the token refresh call.                                                        |
+| `redirectToLogin`     | `() => void`                                            | —       | **Required** unless `sessionManagedByHost`. Called when there is no session. Keep it stable; the session check re-runs when it changes. |
+| `sessionManagedByHost` | `boolean` | `false` | The app checks the session itself; see [Session and tokens](#session-and-tokens). |
 | `onLogout`            | `(error?: Error) => void \| Promise<void>`              | —       | **Required.** Called from the user menu. Call your logout API and clear tokens here.                      |
 | `onVerify`            | `(user: { name, email, profilePicture, role }) => void` | —       | Called once with the stored user after the session check.                                                 |
 | `enableRefreshToken`  | `boolean`                                               | `false` | Token check / refresh on mount ([details](#session-and-tokens)).                                          |
@@ -618,6 +619,7 @@ Every prop is also documented in the TypeScript definitions, so your editor show
 | Prop                    | Type                                                   | Default                 | Description                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------- | ------------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sidebarVariant`        | `'rail' \| 'collapsible' \| 'rail-labeled' \| 'panel'` | `'rail'`                | `collapsible`: a 72px icon rail that opens to a 288px panel over the page while hovered (the page never moves; there is no toggle). `rail`: fixed 100px icon rail. `rail-labeled`: fixed 80px rail with captions. `panel`: the collapsible rail with the [account menu](#the-panel-variant-account-menu) in place of the user menu (desktop). |
+| `sidebarAlwaysExpanded` | `boolean` | `false` | Keep the `collapsible` / `panel` sidebar open beside the page instead of opening on hover. Desktop only. |
 | `showSidebar`           | `boolean`                                              | `true`                  | Hide the sidebar (desktop) / drawer (mobile).                                                                                                                                                                                                                                                                                                 |
 | `mobileNavigation`      | `'bottom-bar' \| 'drawer'`                             | `'bottom-bar'`          | Phones: bottom bar with Menu, pinned pages, Nexa, Search and Account (notifications in the top bar), or a hamburger drawer holding everything ([Mobile](#7-mobile)).                                                                                                                                                                          |
 | `mobileBottomBarLinks`  | `SidebarLink[]`                                        | —                       | Pages pinned in the mobile bottom bar between Menu and Nexa; one keeps the bar at five items. Max two.                                                                                                                                                                                                                                        |
@@ -782,6 +784,18 @@ With `enableRefreshToken`, the wrapper also checks tokens on mount: if only a re
 While the session is checked, the wrapper shows a skeleton of the app shell: the sidebar rail (or the mobile top bar) at its real size and a placeholder page. Set `holdSessionSkeleton` to keep it on screen, for example to preview it.
 
 Other helpers: `clearAuthTokens`, `getAuthTokens`, `isAuthenticated`, `getCurrentUser`, `getAuthErrorMessage`, `logAuthError`, `AuthError`, `AUTH_ERROR_CODES`.
+
+### An app with its own session
+
+An app that signs people in itself, for example with an httpOnly cookie checked on the server, passes `sessionManagedByHost` and renders the wrapper only for a signed-in user:
+
+```jsx
+<LumoraWrapper sessionManagedByHost onLogout={logOut}>
+	{children}
+</LumoraWrapper>
+```
+
+The wrapper then never reads, refreshes or clears stored tokens, never redirects and does not call `onVerify`; `apiBaseUrl` and `redirectToLogin` are not needed. It shows the skeleton only until the page is running in the browser.
 
 ## Migrating from the header version
 

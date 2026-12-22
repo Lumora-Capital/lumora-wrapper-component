@@ -12,6 +12,8 @@ export const MOBILE_BAR_HEIGHT_PX = 56;
 
 /** Collapsible / panel sidebar rail width. */
 export const COLLAPSIBLE_COLLAPSED_WIDTH_PX = 72;
+/** Width of the open collapsible / panel sidebar. */
+export const COLLAPSIBLE_EXPANDED_WIDTH_PX = 288;
 /** With flyout submenus the rail is a floating glass capsule, held this far
  * off the window's edges; the page keeps the capsule plus both gutters. */
 export const FLOATING_RAIL_WIDTH_PX = 64;
@@ -89,6 +91,16 @@ export const usesAutoHideRail = (
 	sidebarVariant: SidebarVariant
 ) => sidebarAutoHide && usesFlyoutSubmenu(sidebarSubmenu, sidebarVariant);
 
+/** Whether the sidebar stays open beside the page (`sidebarAlwaysExpanded`). */
+export const usesPinnedSidebar = (
+	sidebarAlwaysExpanded: boolean,
+	sidebarSubmenu: SidebarSubmenu,
+	sidebarVariant: SidebarVariant
+) =>
+	sidebarAlwaysExpanded &&
+	sidebarSubmenu === 'expand' &&
+	(sidebarVariant === 'collapsible' || sidebarVariant === 'panel');
+
 /** Width the desktop sidebar takes from the page; 0 on phones, without one,
  * or when the rail auto-hides over the page. */
 export const getDesktopSidebarWidthPx = ({
@@ -96,13 +108,15 @@ export const getDesktopSidebarWidthPx = ({
 	isMobile,
 	sidebarVariant,
 	sidebarSubmenu,
-	sidebarAutoHide = false
+	sidebarAutoHide = false,
+	sidebarAlwaysExpanded = false
 }: {
 	showSidebar: boolean;
 	isMobile: boolean;
 	sidebarVariant: SidebarVariant;
 	sidebarSubmenu: SidebarSubmenu;
 	sidebarAutoHide?: boolean;
+	sidebarAlwaysExpanded?: boolean;
 }) => {
 	if (!showSidebar || isMobile) {
 		return 0;
@@ -114,6 +128,11 @@ export const getDesktopSidebarWidthPx = ({
 		return sidebarAutoHide
 			? 0
 			: FLOATING_RAIL_WIDTH_PX + 2 * FLOATING_RAIL_GUTTER_PX;
+	}
+	if (
+		usesPinnedSidebar(sidebarAlwaysExpanded, sidebarSubmenu, sidebarVariant)
+	) {
+		return COLLAPSIBLE_EXPANDED_WIDTH_PX;
 	}
 	if (sidebarVariant === 'collapsible' || sidebarVariant === 'panel') {
 		return COLLAPSIBLE_COLLAPSED_WIDTH_PX;

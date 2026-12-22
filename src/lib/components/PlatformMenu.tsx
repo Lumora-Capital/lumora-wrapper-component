@@ -30,6 +30,8 @@ export type LumoraPlatform = {
 	 * passes no `onPlatformSelect`.
 	 */
 	url?: string;
+	/** Listed but cannot be chosen, e.g. a platform that is still to come. */
+	disabled?: boolean;
 };
 
 const morph = springTiming(MENU_MORPH_SPRING);
@@ -114,7 +116,7 @@ const PlatformMenu: React.FC<PlatformMenuProps> = ({
 	const lens = useGlassLens({
 		enabled: glass,
 		isDark,
-		selector: '[role="menuitem"]',
+		selector: '[role="menuitem"]:not([aria-disabled="true"])',
 		radius: GLASS_RADIUS_PX
 	});
 
@@ -132,16 +134,23 @@ const PlatformMenu: React.FC<PlatformMenuProps> = ({
 					<ShellMenuItem
 						key={platform.key}
 						selected={current}
-						onClick={() => onSelect(platform)}
+						aria-disabled={platform.disabled || undefined}
+						onClick={
+							platform.disabled
+								? undefined
+								: () => onSelect(platform)
+						}
 						data-testid={`platform-item-${platform.key}`}
 						className={cn(
 							// Compact: 14px name over a 12px description.
 							'lw:px-3 lw:py-1.5',
+							platform.disabled &&
+								'lw:cursor-default lw:opacity-55',
 							glass
 								? // Glass: the tick marks the current platform and
 									// the lens is the only hover fill
 									'lw:rounded-md'
-								: 'lw:rounded-lg lw:hover:bg-accent lw:focus-visible:bg-accent lw:data-[selected=true]:bg-selected'
+								: 'lw:rounded-lg lw:not-aria-disabled:hover:bg-accent lw:focus-visible:bg-accent lw:data-[selected=true]:bg-selected'
 						)}
 					>
 						<span className='lw:flex lw:min-w-6 lw:shrink-0 lw:items-center'>
